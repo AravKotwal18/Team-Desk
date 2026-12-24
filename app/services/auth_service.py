@@ -1,0 +1,74 @@
+"""Business logic for user registration and authentication."""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.core.exceptions import ConflictError, UnauthorizedError
+from app.core.security import create_access_token, hash_password, verify_password
+from app.models.enums import Role
+from app.models.user import User
+from app.repositories import user_repository
+from app.schemas.auth import UserLoginRequest, UserRegisterRequest
+
+logger = logging.getLogger(__name__)
+
+_INVALID_CREDENTIALS_MSG = "Invalid email or password."
+
+
+def register_user(db: Session, payload: UserRegisterRequest) -> User:
+    """Register a new user with default role MEMBER."""
+    normalized_email = str(payload.email).strip().lower()
+    existing = user_repository.get_user_by_email(db, normalized_email)
+    if existing is not None:
+        raise ConflictError("An account with this email already exists.")
+
+    password_hash = hash_password(payload.password)
+    try:
+        user = user_repository.create_user(
+            db,
+            name=payload.name,
+            email=normalized_email,
+            password_hash=password_hash,
+            role=Role.MEMBER.value,
+        )
+    except IntegrityError as exc:
+        db.rollback()
+        raise ConflictError("An account with this email already exists.") from exc
+
+    logger.info("Registered user id=%d role=%s", user.id, user.role)
+    return user
+
+
+def authenticate_user(
+    db: Session,
+    payload: UserLoginRequest,
+    *,
+    settings: Settings,
+) -> tuple[User, str, datetime]:
+    """Authenticate credentials and return ``(user, access_token, expires_at)``.
+
+    Uses a consistent 401 message for unknown emails, wrong passwords, and
+    inactive accounts to prevent email enumeration.
+    """
+    normalized_email = str(payload.email).strip().lower()
+    user = user_repository.get_user_by_email(db, normalized_email)
+    if user is None:
+        raise UnauthorizedError(_INVALID_CREDENTIALS_MSG)
+
+    if not verify_password(payload.password, user.password_hash):
+        logger.warning("Failed login attempt for user_id=%d", user.id)
+        raise UnauthorizedError(_INVALID_CREDENTIALS_MSG)
+
+    if not user.is_active:
+        logger.warning("Rejected login for inactive user_id=%d", user.id)
+        raise UnauthorizedError(_INVALID_CREDENTIALS_MSG)
+
+    token, _jti, expires_at = create_access_token(str(user.id), settings=settings)
+    logger.info("Authenticated user id=%d", user.id)
+    return user, token, expires_at
