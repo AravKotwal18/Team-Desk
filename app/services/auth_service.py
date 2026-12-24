@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -13,7 +14,7 @@ from app.core.exceptions import ConflictError, UnauthorizedError
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.enums import Role
 from app.models.user import User
-from app.repositories import user_repository
+from app.repositories import token_repository, user_repository
 from app.schemas.auth import UserLoginRequest, UserRegisterRequest
 
 logger = logging.getLogger(__name__)
@@ -72,3 +73,17 @@ def authenticate_user(
     token, _jti, expires_at = create_access_token(str(user.id), settings=settings)
     logger.info("Authenticated user id=%d", user.id)
     return user, token, expires_at
+
+
+def logout_token(db: Session, *, token_payload: dict[str, Any]) -> datetime:
+    """Persist revocation for a validated JWT payload and return revoked_at timestamp."""
+    jti = str(token_payload["jti"])
+    exp_claim = token_payload["exp"]
+    try:
+        expires_at = datetime.fromtimestamp(float(exp_claim), tz=timezone.utc)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise UnauthorizedError("Invalid authentication token expiration.") from exc
+
+    record = token_repository.revoke_token(db, token_jti=jti, expires_at=expires_at)
+    logger.info("Revoked JWT token for user_sub=%s", token_payload.get("sub"))
+    return record.revoked_at

@@ -91,3 +91,10 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_at: datetime
     user: UserResponse
+
+
+class LogoutResponse(BaseModel):
+    """Confirmation response returned after revoking the caller's access token."""
+
+    message: str
+    revoked_at: datetime
