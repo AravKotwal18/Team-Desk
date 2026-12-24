@@ -53,3 +53,17 @@ def list_workspace_activities(
     return activity_repository.list_workspace_activities(
         db, workspace_id=workspace_id, limit=limit, offset=offset
     )
+
+
+def list_global_activities(
+    db: Session,
+    *,
+    action: str | None = None,
+    actor_id: int | None = None,
+    limit: int = 20,
+    offset: int = 0,
+) -> tuple[list[ActivityLog], int]:
+    """Return paginated system-level audit events (workspace_id IS NULL)."""
+    return activity_repository.list_global_activities(
+        db, action=action, actor_id=actor_id, limit=limit, offset=offset
+    )
