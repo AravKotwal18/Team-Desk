@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app import __version__
 from app.api.v1.auth import router as auth_router
 from app.api.v1.memberships import router as memberships_router
+from app.api.v1.tasks import router as tasks_router
 from app.api.v1.workspaces import router as workspaces_router
 from app.core.config import Settings, get_settings
 from app.core.database import check_database_health
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router, prefix=cfg.api_v1_prefix)
     app.include_router(workspaces_router, prefix=cfg.api_v1_prefix)
     app.include_router(memberships_router, prefix=cfg.api_v1_prefix)
+    app.include_router(tasks_router, prefix=cfg.api_v1_prefix)
 
     @app.get(
         "/health",
