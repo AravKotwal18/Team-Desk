@@ -78,9 +78,7 @@ def list_workspace_activities(
     """Return paginated activity logs for a single workspace, newest first."""
     total = int(
         db.execute(
-            select(func.count(ActivityLog.id)).where(
-                ActivityLog.workspace_id == workspace_id
-            )
+            select(func.count(ActivityLog.id)).where(ActivityLog.workspace_id == workspace_id)
         ).scalar_one()
     )
     items = list(
@@ -116,9 +114,7 @@ def list_global_activities(
     if actor_id is not None:
         conditions.append(ActivityLog.actor_id == actor_id)
 
-    total = int(
-        db.execute(select(func.count(ActivityLog.id)).where(*conditions)).scalar_one()
-    )
+    total = int(db.execute(select(func.count(ActivityLog.id)).where(*conditions)).scalar_one())
     items = list(
         db.execute(
             select(ActivityLog)

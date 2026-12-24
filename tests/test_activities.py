@@ -98,9 +98,7 @@ def test_all_supported_events_recorded_and_no_sensitive_data(
         == 204
     )
 
-    resp = client.get(
-        f"/api/v1/workspaces/{ws_id}/activities?limit=50", headers=_auth(tok_owner)
-    )
+    resp = client.get(f"/api/v1/workspaces/{ws_id}/activities?limit=50", headers=_auth(tok_owner))
     assert resp.status_code == 200
     items = resp.json()["items"]
     actions = [item["action"] for item in items]
@@ -132,9 +130,7 @@ def test_all_supported_events_recorded_and_no_sensitive_data(
     # Auth events (user.registered, user.login) recorded at global scope (workspace_id=None)
     auth_actions = {
         row.action
-        for row in db_session.execute(
-            select(ActivityLog).where(ActivityLog.workspace_id.is_(None))
-        )
+        for row in db_session.execute(select(ActivityLog).where(ActivityLog.workspace_id.is_(None)))
         .scalars()
         .all()
     }
@@ -142,10 +138,7 @@ def test_all_supported_events_recorded_and_no_sensitive_data(
     assert "user.login" in auth_actions
 
     # Deleting workspace records workspace.deleted surviving cascade
-    assert (
-        client.delete(f"/api/v1/workspaces/{ws_id}", headers=_auth(tok_owner)).status_code
-        == 204
-    )
+    assert client.delete(f"/api/v1/workspaces/{ws_id}", headers=_auth(tok_owner)).status_code == 204
     deleted_log = db_session.execute(
         select(ActivityLog).where(
             ActivityLog.action == "workspace.deleted", ActivityLog.entity_id == ws_id
@@ -164,9 +157,7 @@ def test_failed_operations_do_not_create_activity_records(
 
     # Failed login must NOT record user.login
     before_logins = len(
-        db_session.execute(
-            select(ActivityLog).where(ActivityLog.action == "user.login")
-        )
+        db_session.execute(select(ActivityLog).where(ActivityLog.action == "user.login"))
         .scalars()
         .all()
     )
@@ -178,9 +169,7 @@ def test_failed_operations_do_not_create_activity_records(
         == 401
     )
     after_logins = len(
-        db_session.execute(
-            select(ActivityLog).where(ActivityLog.action == "user.login")
-        )
+        db_session.execute(select(ActivityLog).where(ActivityLog.action == "user.login"))
         .scalars()
         .all()
     )
@@ -195,9 +184,9 @@ def test_failed_operations_do_not_create_activity_records(
         ).status_code
         == 404
     )
-    ws_acts = client.get(
-        f"/api/v1/workspaces/{ws_id}/activities", headers=_auth(tok_owner)
-    ).json()["items"]
+    ws_acts = client.get(f"/api/v1/workspaces/{ws_id}/activities", headers=_auth(tok_owner)).json()[
+        "items"
+    ]
     assert all(a["action"] != "member.added" for a in ws_acts)
 
 
@@ -214,7 +203,9 @@ def test_activity_authorization_isolation_and_read_only(
     ga.role = Role.ADMIN.value
     db_session.commit()
 
-    ws1 = client.post("/api/v1/workspaces", headers=_auth(tok_o1), json={"name": "WS1"}).json()["id"]
+    ws1 = client.post("/api/v1/workspaces", headers=_auth(tok_o1), json={"name": "WS1"}).json()[
+        "id"
+    ]
     client.post(
         f"/api/v1/workspaces/{ws1}/members",
         headers=_auth(tok_o1),
@@ -234,8 +225,12 @@ def test_activity_authorization_isolation_and_read_only(
     assert client.get(f"/api/v1/workspaces/{ws1}/activities").status_code == 401
 
     # Other user and global ADMIN without membership -> 404
-    assert client.get(f"/api/v1/workspaces/{ws1}/activities", headers=_auth(tok_o2)).status_code == 404
-    assert client.get(f"/api/v1/workspaces/{ws1}/activities", headers=_auth(tok_ga)).status_code == 404
+    assert (
+        client.get(f"/api/v1/workspaces/{ws1}/activities", headers=_auth(tok_o2)).status_code == 404
+    )
+    assert (
+        client.get(f"/api/v1/workspaces/{ws1}/activities", headers=_auth(tok_ga)).status_code == 404
+    )
 
     # Public write endpoints are NOT exposed (405 Method Not Allowed)
     assert (

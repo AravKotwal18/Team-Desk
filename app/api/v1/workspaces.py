@@ -68,9 +68,7 @@ def get_workspace(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> WorkspaceResponse:
-    workspace = workspace_service.get_workspace(
-        db, workspace_id, current_user=current_user
-    )
+    workspace = workspace_service.get_workspace(db, workspace_id, current_user=current_user)
     return WorkspaceResponse.model_validate(workspace)
 
 

@@ -24,9 +24,7 @@ from app.schemas.workspace import WorkspaceCreateRequest, WorkspaceUpdateRequest
 logger = logging.getLogger(__name__)
 
 
-def _require_accessible_workspace(
-    db: Session, workspace_id: int, current_user: User
-) -> Workspace:
+def _require_accessible_workspace(db: Session, workspace_id: int, current_user: User) -> Workspace:
     workspace = workspace_repository.get_workspace_by_id(db, workspace_id)
     if workspace is None:
         raise NotFoundError("Workspace not found.")
@@ -42,9 +40,7 @@ def _require_accessible_workspace(
     return workspace
 
 
-def _require_workspace_owner(
-    db: Session, workspace_id: int, current_user: User
-) -> Workspace:
+def _require_workspace_owner(db: Session, workspace_id: int, current_user: User) -> Workspace:
     workspace = _require_accessible_workspace(db, workspace_id, current_user)
     if workspace.owner_id != current_user.id:
         raise ForbiddenError("Only the workspace owner can perform this action.")
@@ -72,9 +68,7 @@ def list_workspaces(
     )
 
 
-def get_workspace(
-    db: Session, workspace_id: int, *, current_user: User
-) -> Workspace:
+def get_workspace(db: Session, workspace_id: int, *, current_user: User) -> Workspace:
     return _require_accessible_workspace(db, workspace_id, current_user)
 
 
@@ -98,9 +92,7 @@ def update_workspace(
     return updated
 
 
-def delete_workspace(
-    db: Session, workspace_id: int, *, current_user: User
-) -> None:
+def delete_workspace(db: Session, workspace_id: int, *, current_user: User) -> None:
     workspace = _require_workspace_owner(db, workspace_id, current_user)
     workspace_repository.delete_workspace(db, workspace, actor_id=current_user.id)
     logger.info("Deleted workspace id=%d by user_id=%d", workspace_id, current_user.id)

@@ -33,6 +33,7 @@ def create_db_engine(database_url: str) -> Engine:
     )
 
     if _is_sqlite_url(database_url):
+
         @event.listens_for(engine, "connect")
         def _set_sqlite_pragma(dbapi_connection: Any, _connection_record: Any) -> None:
             cursor = dbapi_connection.cursor()

@@ -155,20 +155,22 @@ def update_task(
         raise AppError("Task title cannot be null.", status_code=400, error_code="invalid_input")
     if "status" in raw_updates:
         if raw_updates["status"] is None:
-            raise AppError("Task status cannot be null.", status_code=400, error_code="invalid_input")
+            raise AppError(
+                "Task status cannot be null.", status_code=400, error_code="invalid_input"
+            )
         raw_updates["status"] = raw_updates["status"].value
     if "priority" in raw_updates:
         if raw_updates["priority"] is None:
-            raise AppError("Task priority cannot be null.", status_code=400, error_code="invalid_input")
+            raise AppError(
+                "Task priority cannot be null.", status_code=400, error_code="invalid_input"
+            )
         raw_updates["priority"] = raw_updates["priority"].value
 
     if "assignee_id" in raw_updates and raw_updates["assignee_id"] is not None:
         _validate_assignee(db, workspace, raw_updates["assignee_id"])
 
     raw_updates["updated_at"] = datetime.now(timezone.utc)
-    updated = task_repository.update_task(
-        db, task, updates=raw_updates, actor_id=current_user.id
-    )
+    updated = task_repository.update_task(db, task, updates=raw_updates, actor_id=current_user.id)
     logger.info(
         "Updated task id=%d in workspace_id=%d by user_id=%d",
         task.id,

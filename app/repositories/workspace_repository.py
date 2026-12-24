@@ -12,14 +12,10 @@ from app.repositories import activity_repository
 
 def get_workspace_by_id(db: Session, workspace_id: int) -> Workspace | None:
     """Return a workspace by primary key, or None if not found."""
-    return db.execute(
-        select(Workspace).where(Workspace.id == workspace_id)
-    ).scalar_one_or_none()
+    return db.execute(select(Workspace).where(Workspace.id == workspace_id)).scalar_one_or_none()
 
 
-def get_membership(
-    db: Session, workspace_id: int, user_id: int
-) -> WorkspaceMember | None:
+def get_membership(db: Session, workspace_id: int, user_id: int) -> WorkspaceMember | None:
     """Return the WorkspaceMember row for (workspace_id, user_id), if any."""
     return db.execute(
         select(WorkspaceMember).where(
@@ -37,17 +33,13 @@ def list_accessible_workspaces(
     offset: int,
 ) -> tuple[list[Workspace], int]:
     """Return (items, total) for workspaces owned by or shared with user_id."""
-    member_ws_ids = select(WorkspaceMember.workspace_id).where(
-        WorkspaceMember.user_id == user_id
-    )
+    member_ws_ids = select(WorkspaceMember.workspace_id).where(WorkspaceMember.user_id == user_id)
     condition = or_(
         Workspace.owner_id == user_id,
         Workspace.id.in_(member_ws_ids),
     )
 
-    total = int(
-        db.execute(select(func.count(Workspace.id)).where(condition)).scalar_one()
-    )
+    total = int(db.execute(select(func.count(Workspace.id)).where(condition)).scalar_one())
     items = list(
         db.execute(
             select(Workspace)
@@ -127,9 +119,7 @@ def update_workspace(
         raise
 
 
-def delete_workspace(
-    db: Session, workspace: Workspace, *, actor_id: int | None = None
-) -> None:
+def delete_workspace(db: Session, workspace: Workspace, *, actor_id: int | None = None) -> None:
     """Delete a workspace and cascade dependent records inside a transaction."""
     try:
         ws_id = workspace.id

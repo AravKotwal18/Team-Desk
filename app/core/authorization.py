@@ -36,9 +36,7 @@ def has_required_role(
     normalized_user = _normalize_role(user_role)
     if normalized_user is None:
         return False
-    normalized_allowed = {
-        r for item in allowed_roles if (r := _normalize_role(item)) is not None
-    }
+    normalized_allowed = {r for item in allowed_roles if (r := _normalize_role(item)) is not None}
     if not normalized_allowed:
         return False
     return normalized_user in normalized_allowed

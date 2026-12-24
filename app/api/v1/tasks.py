@@ -32,9 +32,7 @@ def create_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> TaskResponse:
-    task = task_service.create_task(
-        db, workspace_id, payload, current_user=current_user
-    )
+    task = task_service.create_task(db, workspace_id, payload, current_user=current_user)
     return TaskResponse.model_validate(task)
 
 
@@ -84,9 +82,7 @@ def get_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> TaskResponse:
-    task = task_service.get_task(
-        db, workspace_id, task_id, current_user=current_user
-    )
+    task = task_service.get_task(db, workspace_id, task_id, current_user=current_user)
     return TaskResponse.model_validate(task)
 
 
@@ -103,9 +99,7 @@ def update_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> TaskResponse:
-    task = task_service.update_task(
-        db, workspace_id, task_id, payload, current_user=current_user
-    )
+    task = task_service.update_task(db, workspace_id, task_id, payload, current_user=current_user)
     return TaskResponse.model_validate(task)
 
 
@@ -120,7 +114,5 @@ def delete_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> Response:
-    task_service.delete_task(
-        db, workspace_id, task_id, current_user=current_user
-    )
+    task_service.delete_task(db, workspace_id, task_id, current_user=current_user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

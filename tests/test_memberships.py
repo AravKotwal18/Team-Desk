@@ -63,9 +63,7 @@ def test_owner_adds_lists_gets_updates_and_removes_member(client: TestClient) ->
     assert listing.status_code == 200
     assert listing.json()["total"] == 2
 
-    detail = client.get(
-        f"/api/v1/workspaces/{ws_id}/members/{owner_id}", headers=_auth(tok_member)
-    )
+    detail = client.get(f"/api/v1/workspaces/{ws_id}/members/{owner_id}", headers=_auth(tok_member))
     assert detail.status_code == 200
     assert detail.json()["role"] == "ADMIN"
 

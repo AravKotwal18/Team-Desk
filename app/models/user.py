@@ -25,9 +25,7 @@ class User(Base):
     """Registered user account. Stores only password hashes, never plaintext passwords."""
 
     __tablename__ = "users"
-    __table_args__ = (
-        CheckConstraint("role IN ('ADMIN', 'MEMBER')", name="ck_users_role"),
-    )
+    __table_args__ = (CheckConstraint("role IN ('ADMIN', 'MEMBER')", name="ck_users_role"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)

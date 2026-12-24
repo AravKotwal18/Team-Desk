@@ -34,7 +34,9 @@ def db_session(test_settings: Settings) -> Generator[Session, None, None]:
     """Provide an isolated temporary SQLite database session per test."""
     engine = create_db_engine(test_settings.database_url)
     Base.metadata.create_all(engine)
-    session_factory = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
+    session_factory = sessionmaker(
+        bind=engine, autocommit=False, autoflush=False, expire_on_commit=False
+    )
     session = session_factory()
     try:
         yield session

@@ -31,9 +31,7 @@ def test_settings_require_non_placeholder_jwt_secret() -> None:
     with pytest.raises(ValueError, match="JWT_SECRET_KEY is not configured"):
         empty.require_jwt_secret()
 
-    placeholder = Settings(
-        jwt_secret_key="REPLACE_WITH_A_STRONG_RANDOM_SECRET_AT_LEAST_32_CHARS"
-    )
+    placeholder = Settings(jwt_secret_key="REPLACE_WITH_A_STRONG_RANDOM_SECRET_AT_LEAST_32_CHARS")
     with pytest.raises(ValueError, match="non-placeholder"):
         placeholder.require_jwt_secret()
 
@@ -55,15 +53,11 @@ def test_app_error_handler_returns_structured_json(test_settings: Settings) -> N
     with TestClient(app) as tc:
         r1 = tc.get("/_test/not-found")
         assert r1.status_code == 404
-        assert r1.json() == {
-            "error": {"code": "not_found", "message": "Sample resource missing."}
-        }
+        assert r1.json() == {"error": {"code": "not_found", "message": "Sample resource missing."}}
 
         r2 = tc.get("/_test/app-error")
         assert r2.status_code == 400
-        assert r2.json() == {
-            "error": {"code": "bad_example", "message": "Bad request example."}
-        }
+        assert r2.json() == {"error": {"code": "bad_example", "message": "Bad request example."}}
 
 
 def test_unhandled_exception_does_not_leak_traceback(test_settings: Settings) -> None:

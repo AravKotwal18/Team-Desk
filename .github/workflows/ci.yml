@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    env:
+      APP_ENV: testing
+      DATABASE_URL: sqlite:///./ci_test.db
+      JWT_SECRET_KEY: ci-only-dummy-secret-key-not-used-in-production-123456
+      LOG_LEVEL: WARNING
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run Ruff lint check
+        run: ruff check app tests
+
+      - name: Run Ruff format check
+        run: ruff format --check app tests
+
+      - name: Verify Alembic migrations on clean SQLite database
+        run: |
+          rm -f ci_test.db ci_test.db-shm ci_test.db-wal
+          alembic -x database_url=sqlite:///./ci_test.db upgrade head
+          alembic -x database_url=sqlite:///./ci_test.db current
+          alembic -x database_url=sqlite:///./ci_test.db downgrade base
+          alembic -x database_url=sqlite:///./ci_test.db upgrade head
+          rm -f ci_test.db ci_test.db-shm ci_test.db-wal
+
+      - name: Run pytest with coverage
+        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=85

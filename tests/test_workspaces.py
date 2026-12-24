@@ -177,7 +177,9 @@ def test_member_read_only_and_owner_update_delete_cascade(
         ).status_code
         == 403
     )
-    assert client.delete(f"/api/v1/workspaces/{ws_id}", headers=_auth(tok_member)).status_code == 403
+    assert (
+        client.delete(f"/api/v1/workspaces/{ws_id}", headers=_auth(tok_member)).status_code == 403
+    )
 
     # Owner can PATCH partially and prevent owner_id reassignment.
     bad_patch = client.patch(
@@ -203,9 +205,7 @@ def test_member_read_only_and_owner_update_delete_cascade(
     assert workspace_repository.get_membership(db_session, ws_id, member_id) is None
 
 
-def test_unauthenticated_and_inactive_users_denied(
-    client: TestClient, db_session: Session
-) -> None:
+def test_unauthenticated_and_inactive_users_denied(client: TestClient, db_session: Session) -> None:
     assert client.get("/api/v1/workspaces").status_code == 401
     assert client.post("/api/v1/workspaces", json={"name": "NoAuth"}).status_code == 401
 

@@ -59,7 +59,9 @@ def test_revocation_does_not_affect_other_users_tokens(client: TestClient) -> No
     _u2, token_b = _register_and_login(client, "UserB", "userb.rev@example.com")
 
     assert (
-        client.post("/api/v1/auth/logout", headers={"Authorization": f"Bearer {token_a}"}).status_code
+        client.post(
+            "/api/v1/auth/logout", headers={"Authorization": f"Bearer {token_a}"}
+        ).status_code
         == 200
     )
     assert (

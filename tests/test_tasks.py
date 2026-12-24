@@ -34,7 +34,9 @@ def _setup_workspace(client: TestClient, owner_tok: str, name: str = "Eng") -> i
     return resp.json()["id"]
 
 
-def _add_member(client: TestClient, owner_tok: str, ws_id: int, email: str, role: str = "MEMBER") -> None:
+def _add_member(
+    client: TestClient, owner_tok: str, ws_id: int, email: str, role: str = "MEMBER"
+) -> None:
     resp = client.post(
         f"/api/v1/workspaces/{ws_id}/members",
         headers=_auth(owner_tok),
@@ -52,7 +54,12 @@ def test_task_crud_filters_and_pagination(client: TestClient) -> None:
     t1 = client.post(
         f"/api/v1/workspaces/{ws_id}/tasks",
         headers=_auth(tok_owner),
-        json={"title": "Build API", "priority": "HIGH", "status": "IN_PROGRESS", "assignee_id": mem_id},
+        json={
+            "title": "Build API",
+            "priority": "HIGH",
+            "status": "IN_PROGRESS",
+            "assignee_id": mem_id,
+        },
     )
     assert t1.status_code == 201
     d1 = t1.json()
@@ -71,7 +78,9 @@ def test_task_crud_filters_and_pagination(client: TestClient) -> None:
 
     # Retrieve
     assert (
-        client.get(f"/api/v1/workspaces/{ws_id}/tasks/{d1['id']}", headers=_auth(tok_mem)).status_code
+        client.get(
+            f"/api/v1/workspaces/{ws_id}/tasks/{d1['id']}", headers=_auth(tok_mem)
+        ).status_code
         == 200
     )
 
@@ -101,7 +110,9 @@ def test_task_crud_filters_and_pagination(client: TestClient) -> None:
     )
     assert del_resp.status_code == 204
     assert (
-        client.get(f"/api/v1/workspaces/{ws_id}/tasks/{d1['id']}", headers=_auth(tok_owner)).status_code
+        client.get(
+            f"/api/v1/workspaces/{ws_id}/tasks/{d1['id']}", headers=_auth(tok_owner)
+        ).status_code
         == 404
     )
 
@@ -222,7 +233,9 @@ def test_task_assignment_validation_and_cross_workspace_isolation(
     ).json()["id"]
 
     assert (
-        client.get(f"/api/v1/workspaces/{ws2}/tasks/{t_ws1}", headers=_auth(tok_outsider)).status_code
+        client.get(
+            f"/api/v1/workspaces/{ws2}/tasks/{t_ws1}", headers=_auth(tok_outsider)
+        ).status_code
         == 404
     )
     assert (
@@ -274,7 +287,11 @@ def test_task_validation_mass_assignment_and_removed_member(client: TestClient) 
 
     # Removed member immediately loses task access
     assert (
-        client.delete(f"/api/v1/workspaces/{ws_id}/members/{mem_id}", headers=_auth(tok_owner)).status_code
+        client.delete(
+            f"/api/v1/workspaces/{ws_id}/members/{mem_id}", headers=_auth(tok_owner)
+        ).status_code
         == 204
     )
-    assert client.get(f"/api/v1/workspaces/{ws_id}/tasks", headers=_auth(tok_mem)).status_code == 404
+    assert (
+        client.get(f"/api/v1/workspaces/{ws_id}/tasks", headers=_auth(tok_mem)).status_code == 404
+    )

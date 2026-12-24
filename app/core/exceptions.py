@@ -34,16 +34,12 @@ class AppError(Exception):
 
 class NotFoundError(AppError):
     def __init__(self, message: str = "Resource not found.") -> None:
-        super().__init__(
-            message, status_code=status.HTTP_404_NOT_FOUND, error_code="not_found"
-        )
+        super().__init__(message, status_code=status.HTTP_404_NOT_FOUND, error_code="not_found")
 
 
 class ConflictError(AppError):
     def __init__(self, message: str = "Resource conflict.") -> None:
-        super().__init__(
-            message, status_code=status.HTTP_409_CONFLICT, error_code="conflict"
-        )
+        super().__init__(message, status_code=status.HTTP_409_CONFLICT, error_code="conflict")
 
 
 class UnauthorizedError(AppError):
@@ -63,9 +59,7 @@ class UnauthorizedError(AppError):
 
 class ForbiddenError(AppError):
     def __init__(self, message: str = "Insufficient permissions.") -> None:
-        super().__init__(
-            message, status_code=status.HTTP_403_FORBIDDEN, error_code="forbidden"
-        )
+        super().__init__(message, status_code=status.HTTP_403_FORBIDDEN, error_code="forbidden")
 
 
 def _error_payload(error_code: str, message: str, details: Any = None) -> dict[str, Any]:

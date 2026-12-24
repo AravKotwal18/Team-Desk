@@ -122,7 +122,5 @@ def remove_member(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> Response:
-    membership_service.remove_member(
-        db, workspace_id, user_id, current_user=current_user
-    )
+    membership_service.remove_member(db, workspace_id, user_id, current_user=current_user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -88,12 +88,12 @@ def test_require_admin_allows_admin_and_rejects_member_with_403(
         db_session.commit()
 
         assert (
-            tc.get("/_test/admin-only", headers={"Authorization": f"Bearer {admin_token}"}).status_code
+            tc.get(
+                "/_test/admin-only", headers={"Authorization": f"Bearer {admin_token}"}
+            ).status_code
             == 200
         )
-        denied = tc.get(
-            "/_test/admin-only", headers={"Authorization": f"Bearer {member_token}"}
-        )
+        denied = tc.get("/_test/admin-only", headers={"Authorization": f"Bearer {member_token}"})
         assert denied.status_code == 403
         assert denied.json()["error"]["code"] == "forbidden"
 

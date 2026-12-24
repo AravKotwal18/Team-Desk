@@ -135,9 +135,7 @@ def remove_member(
 ) -> None:
     workspace = _require_workspace_owner(db, workspace_id, current_user)
     if user_id == workspace.owner_id:
-        raise ConflictError(
-            "Cannot remove the workspace owner while the workspace exists."
-        )
+        raise ConflictError("Cannot remove the workspace owner while the workspace exists.")
 
     row = membership_repository.get_member_with_user(db, workspace.id, user_id)
     if row is None:

@@ -11,9 +11,7 @@ from app.models.task import Task
 from app.repositories import activity_repository
 
 
-def get_task_in_workspace(
-    db: Session, workspace_id: int, task_id: int
-) -> Task | None:
+def get_task_in_workspace(db: Session, workspace_id: int, task_id: int) -> Task | None:
     """Return a task belonging to workspace_id, or None if not found."""
     return db.execute(
         select(Task).where(Task.id == task_id, Task.workspace_id == workspace_id)
@@ -39,9 +37,7 @@ def list_workspace_tasks(
     if assignee_id is not None:
         conditions.append(Task.assignee_id == assignee_id)
 
-    total = int(
-        db.execute(select(func.count(Task.id)).where(*conditions)).scalar_one()
-    )
+    total = int(db.execute(select(func.count(Task.id)).where(*conditions)).scalar_one())
     items = list(
         db.execute(
             select(Task)

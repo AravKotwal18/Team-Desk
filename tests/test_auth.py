@@ -127,9 +127,7 @@ def test_login_success_and_invalid_credentials_consistent_401(client: TestClient
     assert wrong_pw.json() == unknown.json()
 
 
-def test_inactive_user_cannot_login_or_access_me(
-    client: TestClient, db_session: Session
-) -> None:
+def test_inactive_user_cannot_login_or_access_me(client: TestClient, db_session: Session) -> None:
     client.post(
         "/api/v1/auth/register",
         json={"name": "Dan", "email": "dan@example.com", "password": _STRONG_PASSWORD},
@@ -155,9 +153,7 @@ def test_inactive_user_cannot_login_or_access_me(
     assert blocked_me.status_code == 401
 
 
-def test_auth_me_valid_and_invalid_tokens(
-    client: TestClient, test_settings: Settings
-) -> None:
+def test_auth_me_valid_and_invalid_tokens(client: TestClient, test_settings: Settings) -> None:
     reg = client.post(
         "/api/v1/auth/register",
         json={"name": "Eve", "email": "eve@example.com", "password": _STRONG_PASSWORD},
@@ -204,6 +200,8 @@ def test_auth_me_valid_and_invalid_tokens(
     # Unknown user subject
     ghost_token, _, _ = create_access_token("999999", settings=test_settings)
     assert (
-        client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {ghost_token}"}).status_code
+        client.get(
+            "/api/v1/auth/me", headers={"Authorization": f"Bearer {ghost_token}"}
+        ).status_code
         == 401
     )
