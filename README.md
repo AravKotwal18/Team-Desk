@@ -80,3 +80,11 @@ TeamDesk enforces server-side Role-Based Access Control in `app/core/authorizati
   - `403 Forbidden`: authenticated user whose current database role lacks permission.
 - **Default-deny:** roles are always read from the authenticated database `User` record (never from JWT claims or client request bodies). Missing or unrecognized roles are denied.
 - **Reusable dependencies:** future protected routes use `Depends(require_admin)` or `Depends(require_roles(Role.ADMIN, Role.MEMBER))`, both built on `get_current_active_user`.
+
+## Workspace Access Policy
+
+- All `/api/v1/workspaces` endpoints require an authenticated, active user (`401` otherwise).
+- **Non-existent or inaccessible workspace IDs** return **`404 Not Found`** so private workspace existence is never leaked.
+- **Global `ADMIN` role does not bypass workspace isolation** — an `ADMIN` without ownership or membership receives `404 Not Found`.
+- **Non-owner workspace members** can read workspace details (`GET`), but receive **`403 Forbidden`** on `PATCH` and `DELETE`.
+- **Workspace owners** can read, update, and delete their workspace; creation atomically adds the owner's `ADMIN` membership.
