@@ -53,6 +53,7 @@ def add_member(
             workspace_id=workspace.id,
             user_id=target_user.id,
             role=payload.role.value,
+            actor_id=current_user.id,
         )
     except IntegrityError as exc:
         raise ConflictError("User is already a member of this workspace.") from exc
@@ -113,7 +114,7 @@ def update_member_role(
 
     membership, target_user = row
     updated = membership_repository.update_member_role(
-        db, membership, role=payload.role.value
+        db, membership, role=payload.role.value, actor_id=current_user.id
     )
     logger.info(
         "Updated membership user_id=%d role=%s in workspace_id=%d by owner_id=%d",
@@ -143,7 +144,7 @@ def remove_member(
         raise NotFoundError("Workspace member not found.")
 
     membership, _target_user = row
-    membership_repository.remove_member(db, membership)
+    membership_repository.remove_member(db, membership, actor_id=current_user.id)
     logger.info(
         "Removed user_id=%d from workspace_id=%d by owner_id=%d",
         user_id,

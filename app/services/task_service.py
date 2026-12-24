@@ -166,7 +166,9 @@ def update_task(
         _validate_assignee(db, workspace, raw_updates["assignee_id"])
 
     raw_updates["updated_at"] = datetime.now(timezone.utc)
-    updated = task_repository.update_task(db, task, updates=raw_updates)
+    updated = task_repository.update_task(
+        db, task, updates=raw_updates, actor_id=current_user.id
+    )
     logger.info(
         "Updated task id=%d in workspace_id=%d by user_id=%d",
         task.id,
@@ -191,7 +193,7 @@ def delete_task(
     if not _is_workspace_admin(db, workspace, current_user):
         raise ForbiddenError("Only workspace owners or admins can delete tasks.")
 
-    task_repository.delete_task(db, task)
+    task_repository.delete_task(db, task, actor_id=current_user.id)
     logger.info(
         "Deleted task id=%d in workspace_id=%d by user_id=%d",
         task_id,

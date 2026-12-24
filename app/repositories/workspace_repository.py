@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models.enums import Role
 from app.models.workspace import Workspace, WorkspaceMember
+from app.repositories import activity_repository
 
 
 def get_workspace_by_id(db: Session, workspace_id: int) -> Workspace | None:
@@ -79,6 +80,16 @@ def create_workspace_with_owner(
             role=Role.ADMIN.value,
         )
         db.add(owner_membership)
+        activity_repository.record_activity(
+            db,
+            actor_id=owner_id,
+            workspace_id=workspace.id,
+            action="workspace.created",
+            entity_type="workspace",
+            entity_id=workspace.id,
+            metadata={"name": workspace.name},
+            commit=False,
+        )
         db.commit()
         db.refresh(workspace)
         return workspace
@@ -92,11 +103,22 @@ def update_workspace(
     workspace: Workspace,
     *,
     updates: dict[str, object],
+    actor_id: int | None = None,
 ) -> Workspace:
     """Apply validated partial updates to a workspace inside a transaction."""
     try:
         for field, value in updates.items():
             setattr(workspace, field, value)
+        activity_repository.record_activity(
+            db,
+            actor_id=actor_id,
+            workspace_id=workspace.id,
+            action="workspace.updated",
+            entity_type="workspace",
+            entity_id=workspace.id,
+            metadata={"fields": sorted(updates.keys())},
+            commit=False,
+        )
         db.commit()
         db.refresh(workspace)
         return workspace
@@ -105,10 +127,26 @@ def update_workspace(
         raise
 
 
-def delete_workspace(db: Session, workspace: Workspace) -> None:
+def delete_workspace(
+    db: Session, workspace: Workspace, *, actor_id: int | None = None
+) -> None:
     """Delete a workspace and cascade dependent records inside a transaction."""
     try:
+        ws_id = workspace.id
+        ws_name = workspace.name
         db.delete(workspace)
+        db.flush()
+        # Store workspace_id=None so the deletion audit record survives ON DELETE CASCADE.
+        activity_repository.record_activity(
+            db,
+            actor_id=actor_id,
+            workspace_id=None,
+            action="workspace.deleted",
+            entity_type="workspace",
+            entity_id=ws_id,
+            metadata={"name": ws_name},
+            commit=False,
+        )
         db.commit()
     except Exception:
         db.rollback()

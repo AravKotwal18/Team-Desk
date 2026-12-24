@@ -91,7 +91,9 @@ def update_workspace(
         raise AppError("Workspace name cannot be null.", error_code="invalid_input")
     if not updates:
         return workspace
-    updated = workspace_repository.update_workspace(db, workspace, updates=updates)
+    updated = workspace_repository.update_workspace(
+        db, workspace, updates=updates, actor_id=current_user.id
+    )
     logger.info("Updated workspace id=%d by user_id=%d", workspace.id, current_user.id)
     return updated
 
@@ -100,5 +102,5 @@ def delete_workspace(
     db: Session, workspace_id: int, *, current_user: User
 ) -> None:
     workspace = _require_workspace_owner(db, workspace_id, current_user)
-    workspace_repository.delete_workspace(db, workspace)
+    workspace_repository.delete_workspace(db, workspace, actor_id=current_user.id)
     logger.info("Deleted workspace id=%d by user_id=%d", workspace_id, current_user.id)

@@ -25,8 +25,9 @@ def create_user(
     email: str,
     password_hash: str,
     role: str,
+    commit: bool = True,
 ) -> User:
-    """Persist a new User record and return the refreshed instance."""
+    """Persist a new User record and return the instance."""
     user = User(
         name=name,
         email=email,
@@ -35,6 +36,9 @@ def create_user(
         is_active=True,
     )
     db.add(user)
-    db.commit()
-    db.refresh(user)
+    if commit:
+        db.commit()
+        db.refresh(user)
+    else:
+        db.flush()
     return user

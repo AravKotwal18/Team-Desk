@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models.user import User
 from app.models.workspace import WorkspaceMember
+from app.repositories import activity_repository
 
 
 def list_workspace_members(
@@ -55,12 +56,28 @@ def get_member_with_user(
 
 
 def add_member(
-    db: Session, *, workspace_id: int, user_id: int, role: str
+    db: Session,
+    *,
+    workspace_id: int,
+    user_id: int,
+    role: str,
+    actor_id: int | None = None,
 ) -> WorkspaceMember:
     """Insert a new workspace membership inside a transaction."""
     membership = WorkspaceMember(workspace_id=workspace_id, user_id=user_id, role=role)
     try:
         db.add(membership)
+        db.flush()
+        activity_repository.record_activity(
+            db,
+            actor_id=actor_id,
+            workspace_id=workspace_id,
+            action="member.added",
+            entity_type="workspace_member",
+            entity_id=membership.id,
+            metadata={"member_user_id": user_id, "role": role},
+            commit=False,
+        )
         db.commit()
         db.refresh(membership)
         return membership
@@ -70,11 +87,30 @@ def add_member(
 
 
 def update_member_role(
-    db: Session, membership: WorkspaceMember, *, role: str
+    db: Session,
+    membership: WorkspaceMember,
+    *,
+    role: str,
+    actor_id: int | None = None,
 ) -> WorkspaceMember:
     """Update a member's workspace-scoped role inside a transaction."""
     try:
+        previous_role = membership.role
         membership.role = role
+        activity_repository.record_activity(
+            db,
+            actor_id=actor_id,
+            workspace_id=membership.workspace_id,
+            action="member.role_updated",
+            entity_type="workspace_member",
+            entity_id=membership.id,
+            metadata={
+                "member_user_id": membership.user_id,
+                "previous_role": previous_role,
+                "role": role,
+            },
+            commit=False,
+        )
         db.commit()
         db.refresh(membership)
         return membership
@@ -83,10 +119,28 @@ def update_member_role(
         raise
 
 
-def remove_member(db: Session, membership: WorkspaceMember) -> None:
+def remove_member(
+    db: Session,
+    membership: WorkspaceMember,
+    *,
+    actor_id: int | None = None,
+) -> None:
     """Delete a workspace membership inside a transaction."""
     try:
+        member_id = membership.id
+        ws_id = membership.workspace_id
+        member_user_id = membership.user_id
         db.delete(membership)
+        activity_repository.record_activity(
+            db,
+            actor_id=actor_id,
+            workspace_id=ws_id,
+            action="member.removed",
+            entity_type="workspace_member",
+            entity_id=member_id,
+            metadata={"member_user_id": member_user_id},
+            commit=False,
+        )
         db.commit()
     except Exception:
         db.rollback()

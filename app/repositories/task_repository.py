@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.task import Task
+from app.repositories import activity_repository
 
 
 def get_task_in_workspace(
@@ -67,7 +68,7 @@ def create_task(
     due_date: datetime | None,
     assignee_id: int | None,
 ) -> Task:
-    """Create a task inside a transaction."""
+    """Create a task (and assignment activity when applicable) inside one transaction."""
     task = Task(
         workspace_id=workspace_id,
         creator_id=creator_id,
@@ -80,6 +81,28 @@ def create_task(
     )
     try:
         db.add(task)
+        db.flush()
+        activity_repository.record_activity(
+            db,
+            actor_id=creator_id,
+            workspace_id=workspace_id,
+            action="task.created",
+            entity_type="task",
+            entity_id=task.id,
+            metadata={"title": task.title, "status": task.status, "priority": task.priority},
+            commit=False,
+        )
+        if assignee_id is not None:
+            activity_repository.record_activity(
+                db,
+                actor_id=creator_id,
+                workspace_id=workspace_id,
+                action="task.assigned",
+                entity_type="task",
+                entity_id=task.id,
+                metadata={"assignee_id": assignee_id},
+                commit=False,
+            )
         db.commit()
         db.refresh(task)
         return task
@@ -88,11 +111,44 @@ def create_task(
         raise
 
 
-def update_task(db: Session, task: Task, *, updates: dict[str, object]) -> Task:
-    """Apply partial updates to a task inside a transaction."""
+def update_task(
+    db: Session,
+    task: Task,
+    *,
+    updates: dict[str, object],
+    actor_id: int | None = None,
+) -> Task:
+    """Apply partial updates and record audit events inside one transaction."""
     try:
+        previous_assignee = task.assignee_id
         for field, value in updates.items():
             setattr(task, field, value)
+        changed_fields = sorted(k for k in updates.keys() if k != "updated_at")
+        activity_repository.record_activity(
+            db,
+            actor_id=actor_id,
+            workspace_id=task.workspace_id,
+            action="task.updated",
+            entity_type="task",
+            entity_id=task.id,
+            metadata={"fields": changed_fields},
+            commit=False,
+        )
+        if "assignee_id" in updates and updates["assignee_id"] != previous_assignee:
+            action = "task.assigned" if previous_assignee is None else "task.reassigned"
+            activity_repository.record_activity(
+                db,
+                actor_id=actor_id,
+                workspace_id=task.workspace_id,
+                action=action,
+                entity_type="task",
+                entity_id=task.id,
+                metadata={
+                    "previous_assignee_id": previous_assignee,
+                    "assignee_id": updates["assignee_id"],
+                },
+                commit=False,
+            )
         db.commit()
         db.refresh(task)
         return task
@@ -101,10 +157,23 @@ def update_task(db: Session, task: Task, *, updates: dict[str, object]) -> Task:
         raise
 
 
-def delete_task(db: Session, task: Task) -> None:
-    """Delete a task inside a transaction."""
+def delete_task(db: Session, task: Task, *, actor_id: int | None = None) -> None:
+    """Delete a task and record audit event inside one transaction."""
     try:
+        task_id = task.id
+        ws_id = task.workspace_id
+        title = task.title
         db.delete(task)
+        activity_repository.record_activity(
+            db,
+            actor_id=actor_id,
+            workspace_id=ws_id,
+            action="task.deleted",
+            entity_type="task",
+            entity_id=task_id,
+            metadata={"title": title},
+            commit=False,
+        )
         db.commit()
     except Exception:
         db.rollback()

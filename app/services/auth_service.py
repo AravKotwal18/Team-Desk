@@ -14,7 +14,7 @@ from app.core.exceptions import ConflictError, UnauthorizedError
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.enums import Role
 from app.models.user import User
-from app.repositories import token_repository, user_repository
+from app.repositories import activity_repository, token_repository, user_repository
 from app.schemas.auth import UserLoginRequest, UserRegisterRequest
 
 logger = logging.getLogger(__name__)
@@ -37,7 +37,20 @@ def register_user(db: Session, payload: UserRegisterRequest) -> User:
             email=normalized_email,
             password_hash=password_hash,
             role=Role.MEMBER.value,
+            commit=False,
         )
+        activity_repository.record_activity(
+            db,
+            actor_id=user.id,
+            workspace_id=None,
+            action="user.registered",
+            entity_type="user",
+            entity_id=user.id,
+            metadata={"role": user.role},
+            commit=False,
+        )
+        db.commit()
+        db.refresh(user)
     except IntegrityError as exc:
         db.rollback()
         raise ConflictError("An account with this email already exists.") from exc
@@ -71,6 +84,16 @@ def authenticate_user(
         raise UnauthorizedError(_INVALID_CREDENTIALS_MSG)
 
     token, _jti, expires_at = create_access_token(str(user.id), settings=settings)
+    activity_repository.record_activity(
+        db,
+        actor_id=user.id,
+        workspace_id=None,
+        action="user.login",
+        entity_type="user",
+        entity_id=user.id,
+        metadata={"method": "password"},
+        commit=True,
+    )
     logger.info("Authenticated user id=%d", user.id)
     return user, token, expires_at
 
